@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+PyJWT==2.10.1
+pydantic[email]==2.10.4
+email-validator==2.2.0
