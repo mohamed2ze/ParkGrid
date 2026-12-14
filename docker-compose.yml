@@ -1,10 +1,10 @@
 services:
   db:
     image: postgres:17-alpine
-    container_name: smart-parking-db
+    container_name: parkgrid-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-smart_parking}
+      POSTGRES_DB: ${POSTGRES_DB:-parkgrid}
       POSTGRES_USER: ${POSTGRES_USER:-parking_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_local_dev_password}
     volumes:
@@ -13,7 +13,7 @@ services:
     networks:
       - backend_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-parking_user} -d $${POSTGRES_DB:-smart_parking}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-parking_user} -d $${POSTGRES_DB:-parkgrid}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,8 +23,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: smart-parking-backend:1.0.0
-    container_name: smart-parking-backend
+    image: parkgrid-backend:1.0.0
+    container_name: parkgrid-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -33,7 +33,7 @@ services:
       APP_ENV: ${APP_ENV:-development}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-smart_parking}
+      POSTGRES_DB: ${POSTGRES_DB:-parkgrid}
       POSTGRES_USER: ${POSTGRES_USER:-parking_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_local_dev_password}
       JWT_SECRET: ${JWT_SECRET:-change_this_to_a_long_random_local_dev_secret}
@@ -56,8 +56,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: smart-parking-frontend:1.0.0
-    container_name: smart-parking-frontend
+    image: parkgrid-frontend:1.0.0
+    container_name: parkgrid-frontend
     restart: unless-stopped
     depends_on:
       backend:
@@ -75,13 +75,13 @@ services:
 
 volumes:
   postgres_data:
-    name: smart_parking_postgres_data
+    name: parkgrid_postgres_data
 
 networks:
   frontend_net:
-    name: smart_parking_frontend_net
+    name: parkgrid_frontend_net
     driver: bridge
   backend_net:
-    name: smart_parking_backend_net
+    name: parkgrid_backend_net
     driver: bridge
     internal: true

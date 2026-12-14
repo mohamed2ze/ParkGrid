@@ -27,7 +27,7 @@ def _build_database_url() -> str:
     password = quote_plus(os.getenv("POSTGRES_PASSWORD", "change_this_local_dev_password"))
     host = os.getenv("POSTGRES_HOST", "db")
     port = os.getenv("POSTGRES_PORT", "5432")
-    db_name = os.getenv("POSTGRES_DB", "smart_parking")
+    db_name = os.getenv("POSTGRES_DB", "parkgrid")
     return f"postgresql://{user}:{password}@{host}:{port}/{db_name}"
 
 

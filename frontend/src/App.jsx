@@ -172,7 +172,7 @@ export default function App() {
               P
             </div>
             <div>
-              <h1 className="brand-title">Mini Smart Parking</h1>
+              <h1 className="brand-title">ParkGrid</h1>
               <p className="brand-subtitle">
                 Live Slot Availability &amp; Reservation Management
               </p>

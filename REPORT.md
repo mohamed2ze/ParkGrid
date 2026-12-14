@@ -1,4 +1,4 @@
-# Mini Smart Parking Management System — Project Report
+# ParkGrid — Project Report
 
 ## 1. Team Information
 
@@ -8,14 +8,14 @@
 | **Youssef Hamdy** | `202304065` | Data, Integration & Testing | PostgreSQL schema & seed data, Frontend API client & Nginx proxy, Frontend Dockerfile, automated API/concurrency tests |
 | **Noureen Alaa** | `202200140` | UI Presentation & Report Structure | Frontend UI layout & styling, `.env.example` documentation, report structure & project overview |
 
-- **Project Title:** Mini Smart Parking Management System
+- **Project Title:** ParkGrid
 - **Architecture:** Three-Tier Containerized Web Application (React/Nginx Frontend + FastAPI Backend + PostgreSQL 17 Database)
 
 ---
 
 ## 2. Project Overview & Main Concept
 
-The **Mini Smart Parking Management System** is a containerized web application that lets drivers inspect live parking slot availability, register or sign in, reserve an `Available` slot, and release that slot when leaving.
+**ParkGrid** is a containerized web application that lets drivers inspect live parking slot availability, register or sign in, reserve an `Available` slot, and release that slot when leaving.
 
 The core domain rule enforces deterministic, concurrency-safe state transitions on every parking slot:
 
@@ -87,19 +87,19 @@ The core domain rule enforces deterministic, concurrency-safe state transitions 
 
 1. **Containers & Healthchecks:**
 
-    - `smart-parking-db`: `postgres:17-alpine`, checked every 5s via `pg_isready`.
-    - `smart-parking-backend`: built from `./backend`, starts only after `db` is healthy, checked every 10s on `http://127.0.0.1:8000/api/health`, bound to `127.0.0.1:8000:8000`.
-    - `smart-parking-frontend`: built from `./frontend`, starts only after `backend` is healthy, checked every 10s inside the container on `http://127.0.0.1/healthz` (port `80`), bound to `127.0.0.1:3000:80`.
+    - `parkgrid-db`: `postgres:17-alpine`, checked every 5s via `pg_isready`.
+    - `parkgrid-backend`: built from `./backend`, starts only after `db` is healthy, checked every 10s on `http://127.0.0.1:8000/api/health`, bound to `127.0.0.1:8000:8000`.
+    - `parkgrid-frontend`: built from `./frontend`, starts only after `backend` is healthy, checked every 10s inside the container on `http://127.0.0.1/healthz` (port `80`), bound to `127.0.0.1:3000:80`.
 
 2. **Volumes:**
 
-    - Named volume `smart_parking_postgres_data` mounted to `/var/lib/postgresql/data` preserves users, slot statuses, and reservation records across `docker compose down` and `docker compose up -d`.
+    - Named volume `parkgrid_postgres_data` mounted to `/var/lib/postgresql/data` preserves users, slot statuses, and reservation records across `docker compose down` and `docker compose up -d`.
     - Read-only bind mount `./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro` runs initial DDL and seed inserts on first cluster initialization.
 
 3. **Networking:**
 
-    - `smart_parking_frontend_net` (`driver: bridge`) connects `frontend` and `backend`.
-    - `smart_parking_backend_net` (`driver: bridge`, `internal: true`) connects `backend` and `db`. Because `frontend` is not attached to `backend_net` and `db` publishes no host port, the frontend container cannot reach PostgreSQL directly (`nc -z db 5432` fails DNS resolution).
+    - `parkgrid_frontend_net` (`driver: bridge`) connects `frontend` and `backend`.
+    - `parkgrid_backend_net` (`driver: bridge`, `internal: true`) connects `backend` and `db`. Because `frontend` is not attached to `backend_net` and `db` publishes no host port, the frontend container cannot reach PostgreSQL directly (`nc -z db 5432` fails DNS resolution).
 
 4. **Environment Variables:**
 
@@ -114,15 +114,15 @@ The `k8s/` directory adapts the three-tier architecture for local orchestration 
 
 | Manifest File | Resource Type | Key Configuration |
 | --- | --- | --- |
-| `k8s/00-namespace.yaml` | `Namespace` | Isolates all resources inside namespace `smart-parking` |
-| `k8s/01-configmap.yaml` | `ConfigMap` | Non-secret runtime config (`POSTGRES_HOST=postgres`, `POSTGRES_PORT=5432`, `POSTGRES_DB=smart_parking`, `JWT_ALGORITHM=HS256`, `AUTO_MIGRATE=true`) |
+| `k8s/00-namespace.yaml` | `Namespace` | Isolates all resources inside namespace `parkgrid` |
+| `k8s/01-configmap.yaml` | `ConfigMap` | Non-secret runtime config (`POSTGRES_HOST=postgres`, `POSTGRES_PORT=5432`, `POSTGRES_DB=parkgrid`, `JWT_ALGORITHM=HS256`, `AUTO_MIGRATE=true`) |
 | `k8s/templates/02-secret.example.yaml` | `Secret` (template) | Template for `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `JWT_SECRET` (kept outside auto-applied root so real credentials stay out of Git) |
 | `k8s/03-postgres-pvc.yaml` | `PersistentVolumeClaim` | `ReadWriteOnce`, `1Gi` storage request bound by Docker Desktop's default storage provisioner |
 | `k8s/04-postgres-deployment.yaml` | `Deployment` | `replicas: 1`, `strategy.type: Recreate` (avoids multi-pod lock on RWO PVC), `subPath: pgdata`, `pg_isready` probes |
 | `k8s/05-postgres-service.yaml` | `Service` | `ClusterIP` on port `5432` exposing internal DNS `postgres` |
-| `k8s/06-backend-deployment.yaml` | `Deployment` | `replicas: 2`, `imagePullPolicy: IfNotPresent` (`smart-parking-backend:1.0.0`), `envFrom` ConfigMap + Secret, HTTP probes on `/api/health` |
+| `k8s/06-backend-deployment.yaml` | `Deployment` | `replicas: 2`, `imagePullPolicy: IfNotPresent` (`parkgrid-backend:1.0.0`), `envFrom` ConfigMap + Secret, HTTP probes on `/api/health` |
 | `k8s/07-backend-service.yaml` | `Service` | `ClusterIP` on port `8000` exposing internal DNS `backend` to Nginx |
-| `k8s/08-frontend-deployment.yaml` | `Deployment` | `replicas: 2`, `imagePullPolicy: IfNotPresent` (`smart-parking-frontend:1.0.0`), HTTP probes on `/healthz` |
+| `k8s/08-frontend-deployment.yaml` | `Deployment` | `replicas: 2`, `imagePullPolicy: IfNotPresent` (`parkgrid-frontend:1.0.0`), HTTP probes on `/healthz` |
 | `k8s/09-frontend-service.yaml` | `Service` | `NodePort` mapping cluster port `80` to `http://localhost:30080` |
 
 Running `replicas: 2` on `backend` demonstrates stateless horizontal scaling: JWT authentication requires no server session memory, startup DDL/seeding serializes via `pg_advisory_xact_lock`, and concurrent reservations serialize safely in PostgreSQL via `SELECT ... FOR UPDATE`.
@@ -143,8 +143,8 @@ docker compose ps
 docker compose logs -f backend
 
 # Verify internal network isolation (frontend reaches backend, cannot reach db)
-docker exec smart-parking-frontend wget -qO- http://backend:8000/api/health
-docker exec smart-parking-frontend sh -c "nc -z -w 2 db 5432"
+docker exec parkgrid-frontend wget -qO- http://backend:8000/api/health
+docker exec parkgrid-frontend sh -c "nc -z -w 2 db 5432"
 
 # Stop stack while preserving PostgreSQL named volume
 docker compose down
@@ -156,8 +156,8 @@ docker compose up -d
 ### Kubernetes Commands (Docker Desktop)
 ```bash
 # Build local images with tags referenced in k8s/ manifests
-docker build -t smart-parking-backend:1.0.0 ./backend
-docker build -t smart-parking-frontend:1.0.0 ./frontend
+docker build -t parkgrid-backend:1.0.0 ./backend
+docker build -t parkgrid-frontend:1.0.0 ./frontend
 
 # Create namespace and Secret before applying Deployments
 kubectl apply -f k8s/00-namespace.yaml
@@ -168,10 +168,10 @@ kubectl apply -f k8s/templates/02-secret.example.yaml
 kubectl apply -f k8s/
 
 # Watch rollout and verify pods, services, and PVC binding
-kubectl -n smart-parking rollout status deployment/postgres
-kubectl -n smart-parking rollout status deployment/backend
-kubectl -n smart-parking rollout status deployment/frontend
-kubectl -n smart-parking get pods,svc,pvc
+kubectl -n parkgrid rollout status deployment/postgres
+kubectl -n parkgrid rollout status deployment/backend
+kubectl -n parkgrid rollout status deployment/frontend
+kubectl -n parkgrid get pods,svc,pvc
 
 # Test live Kubernetes endpoint via NodePort
 curl -s http://localhost:30080/api/health
@@ -188,12 +188,12 @@ curl -s http://localhost:30080/api/health
   - Unauthenticated reserve/release rejection (`401`), `Available` → `Occupied` transition, double-reserve conflict (`409`), non-owner release rejection (`403`), owner release (`Occupied` → `Available`), and double-release rejection (`409`).
   - **Concurrency race test:** 8 concurrent threads attempting to reserve the same slot resulted in exactly `1` HTTP `200` and `7` HTTP `409` responses.
 - **Docker Compose & Persistence Verification:**
-  - `docker compose config --quiet` passed, and `docker compose up --build -d` built both images and brought `smart-parking-db`, `smart-parking-backend`, and `smart-parking-frontend` up with healthy status.
-  - Verified Nginx reverse proxy (`/api/*` via `http://127.0.0.1:3000`), direct backend health (`http://127.0.0.1:8000/api/health`), and confirmed `smart-parking-frontend` reached `backend:8000` while `db:5432` remained isolated on `smart_parking_backend_net` (`nc -z -w 2 db 5432` failed DNS resolution).
+  - `docker compose config --quiet` passed, and `docker compose up --build -d` built both images and brought `parkgrid-db`, `parkgrid-backend`, and `parkgrid-frontend` up with healthy status.
+  - Verified Nginx reverse proxy (`/api/*` via `http://127.0.0.1:3000`), direct backend health (`http://127.0.0.1:8000/api/health`), and confirmed `parkgrid-frontend` reached `backend:8000` while `db:5432` remained isolated on `parkgrid_backend_net` (`nc -z -w 2 db 5432` failed DNS resolution).
   - Verified PostgreSQL persistence across `docker compose down` and `docker compose up -d`: registered user login, active `Occupied` slot status, and vehicle plate remained intact across restart.
 - **Docker Desktop Kubernetes Verification:**
   - Verified static manifest validity (`kubectl apply --dry-run=client -f k8s/` and Python YAML reference checks across all 10 resources).
-  - Verified live deployment in namespace `smart-parking` on Docker Desktop Kubernetes (`kubectl -n smart-parking rollout status` succeeded for `postgres` `1/1`, `backend` `2/2`, and `frontend` `2/2`; `postgres-pvc` `Bound` `1Gi` `RWO`; NodePort `30080` active).
+  - Verified live deployment in namespace `parkgrid` on Docker Desktop Kubernetes (`kubectl -n parkgrid rollout status` succeeded for `postgres` `1/1`, `backend` `2/2`, and `frontend` `2/2`; `postgres-pvc` `Bound` `1Gi` `RWO`; NodePort `30080` active).
   - Verified live NodePort endpoints (`http://localhost:30080/healthz` → `ok`, `http://localhost:30080/api/health` → `{"status":"ok","database":"connected","env":"kubernetes"}`, and `http://localhost:30080/api/slots` → `12` available slots).
 - **Browser UI Verification:** Tested both Compose (`http://127.0.0.1:3000`) and live Kubernetes NodePort (`http://localhost:30080`) in headless Chromium across desktop (`1280×800`) and mobile (`375×812`) viewports with `0` console errors, `0` HTTP 4xx/5xx failures, and `0` horizontal overflow during UI registration, slot reservation (`A-02` → `Reserved by You`), and slot release (`A-02` → `Available`).
 
@@ -205,7 +205,7 @@ curl -s http://localhost:30080/api/health
 - Designed the three-tier system architecture, REST API contracts, and concurrency-safe slot state transition model (`Available` ↔ `Occupied`).
 - Implemented backend configuration (`backend/app/config.py`), resilient PostgreSQL connection pooling with startup retries and `pg_advisory_xact_lock` schema initialization (`backend/app/db.py`), salted `scrypt` password hashing and JWT authentication (`backend/app/security.py`, `backend/app/dependencies.py`, `backend/app/routes/auth.py`).
 - Implemented row-locked reservation and release transactions (`SELECT ... FOR UPDATE` with consistent `parking_slots` → `reservations` lock order) and ownership checks in `backend/app/services/parking_service.py` and `backend/app/routes/slots.py`.
-- Authored `backend/Dockerfile`, `docker-compose.yml` (dual-network isolation, named volume `smart_parking_postgres_data`, healthchecks, dependency conditions), and all Kubernetes manifests under `k8s/` (`Namespace`, `ConfigMap`, `Secret` template, `PersistentVolumeClaim`, `Deployments`, `ClusterIP`/`NodePort` `Services`).
+- Authored `backend/Dockerfile`, `docker-compose.yml` (dual-network isolation, named volume `parkgrid_postgres_data`, healthchecks, dependency conditions), and all Kubernetes manifests under `k8s/` (`Namespace`, `ConfigMap`, `Secret` template, `PersistentVolumeClaim`, `Deployments`, `ClusterIP`/`NodePort` `Services`).
 
 ### Youssef Hamdy (`202304065`) — Database Schema, API Integration & Verification
 - Created the PostgreSQL database schema, foreign-key relations, partial unique index (`idx_reservations_one_active_per_slot`), and 12-slot seed script (`db/init.sql`, mirrored in `backend/app/schema.py`).

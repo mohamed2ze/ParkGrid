@@ -1,4 +1,4 @@
-# Mini Smart Parking Management System
+# ParkGrid
 
 A containerized three-tier web application for viewing live parking slot availability, reserving `Available` slots (`Available` → `Occupied`), and releasing reserved slots (`Occupied` → `Available`).
 
@@ -40,7 +40,7 @@ A containerized three-tier web application for viewing live parking slot availab
    curl -s http://localhost:3000/api/health
    ```
 
-4. Stop services while keeping database data in the named volume (`smart_parking_postgres_data`):
+4. Stop services while keeping database data in the named volume (`parkgrid_postgres_data`):
 
    ```bash
    docker compose down
@@ -70,17 +70,17 @@ A containerized three-tier web application for viewing live parking slot availab
 Run unit + real PostgreSQL integration & concurrency tests using an isolated PostgreSQL test container:
 
 ```bash
-docker run -d --name smart-parking-test-db \
-  -e POSTGRES_DB=smart_parking_test \
+docker run -d --name parkgrid-test-db \
+  -e POSTGRES_DB=parkgrid_test \
   -e POSTGRES_USER=parking_test \
   -e POSTGRES_PASSWORD=parking_test_pass \
   -p 127.0.0.1:5439:5432 \
   postgres:17-alpine
 
-TEST_DATABASE_URL="postgresql://parking_test:parking_test_pass@127.0.0.1:5439/smart_parking_test" \
+TEST_DATABASE_URL="postgresql://parking_test:parking_test_pass@127.0.0.1:5439/parkgrid_test" \
   backend/.venv/bin/pytest backend/tests -v
 
-docker rm -f smart-parking-test-db
+docker rm -f parkgrid-test-db
 ```
 
 ## Docker Desktop Kubernetes Deployment
@@ -89,15 +89,15 @@ Enable Kubernetes in Docker Desktop (**Settings → Kubernetes → Enable Kubern
 
 ```bash
 # 1. Build local images visible to Docker Desktop Kubernetes
-docker build -t smart-parking-backend:1.0.0 ./backend
-docker build -t smart-parking-frontend:1.0.0 ./frontend
+docker build -t parkgrid-backend:1.0.0 ./backend
+docker build -t parkgrid-frontend:1.0.0 ./frontend
 
 # 2. Create namespace, ConfigMap, PVC, Deployments, and Services
 kubectl apply -f k8s/00-namespace.yaml
 kubectl apply -f k8s/01-configmap.yaml
 
 # 3. Create Secret (recommended: supply your own values, or apply the local dev template)
-kubectl create secret generic smart-parking-secret -n smart-parking \
+kubectl create secret generic parkgrid-secret -n parkgrid \
   --from-literal=POSTGRES_USER=parking_user \
   --from-literal=POSTGRES_PASSWORD=change_this_local_dev_password \
   --from-literal=JWT_SECRET=change_this_to_a_long_random_local_dev_secret
@@ -108,9 +108,9 @@ kubectl create secret generic smart-parking-secret -n smart-parking \
 kubectl apply -f k8s/
 
 # 5. Verify rollout and access via NodePort 30080
-kubectl -n smart-parking rollout status deployment/postgres
-kubectl -n smart-parking rollout status deployment/backend
-kubectl -n smart-parking rollout status deployment/frontend
-kubectl -n smart-parking get pods,svc,pvc
+kubectl -n parkgrid rollout status deployment/postgres
+kubectl -n parkgrid rollout status deployment/backend
+kubectl -n parkgrid rollout status deployment/frontend
+kubectl -n parkgrid get pods,svc,pvc
 curl -s http://localhost:30080/api/health
 ```

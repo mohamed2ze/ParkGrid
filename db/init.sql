@@ -1,4 +1,4 @@
--- Mini Smart Parking Management System
+-- ParkGrid — Smart Parking Management System
 -- PostgreSQL Schema & Initial Parking Slot Seed
 -- Author: Youssef Hamdy (Schema & Seed) / Mohamed Amin (Concurrency Constraints)
 

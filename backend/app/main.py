@@ -25,7 +25,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             pool.close()
 
     app = FastAPI(
-        title="Mini Smart Parking Management System API",
+        title="ParkGrid API",
         version="1.0.0",
         description="REST API for user authentication and concurrency-safe parking slot reservations.",
         docs_url="/api/docs",

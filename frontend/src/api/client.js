@@ -1,4 +1,4 @@
-const TOKEN_STORAGE_KEY = "smart_parking_token";
+const TOKEN_STORAGE_KEY = "parkgrid_token";
 
 export class ApiError extends Error {
   constructor(message, status) {

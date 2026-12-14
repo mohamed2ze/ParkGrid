@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: smart-parking
+  namespace: parkgrid
   labels:
     app: backend
 spec:
@@ -17,16 +17,16 @@ spec:
     spec:
       containers:
         - name: backend
-          image: smart-parking-backend:1.0.0
+          image: parkgrid-backend:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
               name: http
           envFrom:
             - configMapRef:
-                name: smart-parking-config
+                name: parkgrid-config
             - secretRef:
-                name: smart-parking-secret
+                name: parkgrid-secret
           readinessProbe:
             httpGet:
               path: /api/health

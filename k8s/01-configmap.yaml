@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: smart-parking-config
-  namespace: smart-parking
+  name: parkgrid-config
+  namespace: parkgrid
 data:
   APP_ENV: "kubernetes"
   POSTGRES_HOST: "postgres"
   POSTGRES_PORT: "5432"
-  POSTGRES_DB: "smart_parking"
+  POSTGRES_DB: "parkgrid"
   JWT_ALGORITHM: "HS256"
   JWT_EXPIRE_MINUTES: "120"
   AUTO_MIGRATE: "true"

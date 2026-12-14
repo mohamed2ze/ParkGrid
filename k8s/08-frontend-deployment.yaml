@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
-  namespace: smart-parking
+  namespace: parkgrid
   labels:
     app: frontend
 spec:
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: smart-parking-frontend:1.0.0
+          image: parkgrid-frontend:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

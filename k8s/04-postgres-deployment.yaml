@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: postgres
-  namespace: smart-parking
+  namespace: parkgrid
   labels:
     app: postgres
 spec:
@@ -28,17 +28,17 @@ spec:
             - name: POSTGRES_DB
               valueFrom:
                 configMapKeyRef:
-                  name: smart-parking-config
+                  name: parkgrid-config
                   key: POSTGRES_DB
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: smart-parking-secret
+                  name: parkgrid-secret
                   key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: smart-parking-secret
+                  name: parkgrid-secret
                   key: POSTGRES_PASSWORD
           volumeMounts:
             - name: postgres-storage
