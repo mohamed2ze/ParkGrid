@@ -1,6 +1,6 @@
 -- ParkGrid — Smart Parking Management System
 -- PostgreSQL Schema & Initial Parking Slot Seed
--- Author: Youssef Hamdy (Schema & Seed) / Mohamed Amin (Concurrency Constraints)
+-- Author: Youssef Hamdy (PostgreSQL Schema & Seed) / Mohamed Amin (Concurrency Constraints)
 
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,

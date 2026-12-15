@@ -6,9 +6,9 @@ A containerized three-tier web application for viewing live parking slot availab
 
 | Student Name | Student ID | Primary Focus |
 | --- | --- | --- |
-| Mohamed Amin | `202303372` | Backend auth & concurrency-safe slot state transitions, DB integration, Docker/Compose & Kubernetes manifests |
-| Youssef Hamdy | `202304065` | PostgreSQL schema & seed data, Frontend-to-Backend API integration, Frontend Dockerfile, end-to-end/API tests |
-| Noureen Alaa | `202200140` | Frontend UI layout & styling, `.env.example` documentation, Project Report structure & overview |
+| Mohamed Amin | `202303372` | Kubernetes stateful/backend orchestration (`k8s/03`–`07`), `backend/Dockerfile` (`appuser`), backend runtime resilience, JWT security & concurrency-safe slot transactions |
+| Youssef Hamdy | `202304065` | `docker-compose.yml` multi-network isolation (`parkgrid_frontend_net` / `parkgrid_backend_net`), `parkgrid_postgres_data` volume & `service_healthy` ordering, `db/init.sql`, container & K8s verification |
+| Noureen Alaa | `202200140` | Multi-stage `frontend/Dockerfile` (`node:22-alpine` → `nginx:1.27-alpine`), `frontend/nginx.conf`, K8s frontend exposure & cluster config (`k8s/00`–`02`, `08`–`09`), `.env.example`, `.dockerignore`, & cloud runbooks |
 
 ## Architecture
 

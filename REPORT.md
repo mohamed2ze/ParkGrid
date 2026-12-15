@@ -4,9 +4,9 @@
 
 | Full Name | Student ID | Role Tier | Primary Area |
 | --- | --- | --- | --- |
-| **Mohamed Amin** | `202303372` | Core Architecture & Orchestration | Backend auth & concurrency-safe slot state transitions, DB pooling, Docker Compose & Kubernetes manifests |
-| **Youssef Hamdy** | `202304065` | Data, Integration & Testing | PostgreSQL schema & seed data, Frontend API client & Nginx proxy, Frontend Dockerfile, automated API/concurrency tests |
-| **Noureen Alaa** | `202200140` | UI Presentation & Report Structure | Frontend UI layout & styling, `.env.example` documentation, report structure & project overview |
+| **Mohamed Amin** | `202303372` | Kubernetes Stateful & Backend Orchestration + Backend Containerization | Kubernetes PostgreSQL PVC/Deployment/Service & Backend Deployment/Service (`k8s/03`–`07`), `backend/Dockerfile`, runtime resilience, JWT security & concurrency-safe slot transactions |
+| **Youssef Hamdy** | `202304065` | Docker Compose Orchestration, DB Schema & Container Verification | `docker-compose.yml` dual-bridge networks, named volume & `service_healthy` gating, `db/init.sql` & `schema.py`, containerized integration, Compose isolation & K8s rollout verification |
+| **Noureen Alaa** | `202200140` | Frontend Containerization, Nginx Proxy, K8s Exposure & Cluster Config | Multi-stage `frontend/Dockerfile`, `frontend/nginx.conf` (`/api/` proxy & `/healthz`), K8s frontend Deployment/NodePort & `parkgrid` namespace/ConfigMap/Secret template, `.env.example`, `.dockerignore` & docs |
 
 - **Project Title:** ParkGrid
 - **Architecture:** Three-Tier Containerized Web Application (React/Nginx Frontend + FastAPI Backend + PostgreSQL 17 Database)
@@ -201,19 +201,18 @@ curl -s http://localhost:30080/api/health
 
 ## 8. Individual Contributions
 
-### Mohamed Amin (`202303372`) — Core Architecture, Backend Security & Container/Kubernetes Orchestration
-- Designed the three-tier system architecture, REST API contracts, and concurrency-safe slot state transition model (`Available` ↔ `Occupied`).
-- Implemented backend configuration (`backend/app/config.py`), resilient PostgreSQL connection pooling with startup retries and `pg_advisory_xact_lock` schema initialization (`backend/app/db.py`), salted `scrypt` password hashing and JWT authentication (`backend/app/security.py`, `backend/app/dependencies.py`, `backend/app/routes/auth.py`).
-- Implemented row-locked reservation and release transactions (`SELECT ... FOR UPDATE` with consistent `parking_slots` → `reservations` lock order) and ownership checks in `backend/app/services/parking_service.py` and `backend/app/routes/slots.py`.
-- Authored `backend/Dockerfile`, `docker-compose.yml` (dual-network isolation, named volume `parkgrid_postgres_data`, healthchecks, dependency conditions), and all Kubernetes manifests under `k8s/` (`Namespace`, `ConfigMap`, `Secret` template, `PersistentVolumeClaim`, `Deployments`, `ClusterIP`/`NodePort` `Services`).
+### Mohamed Amin (`202303372`) — Kubernetes Stateful & Backend Orchestration + Backend Containerization
+- Authored Kubernetes stateful storage, database, and backend orchestration manifests under `k8s/`: `k8s/03-postgres-pvc.yaml` (`postgres-pvc`, `1Gi` `ReadWriteOnce`), `k8s/04-postgres-deployment.yaml` (`Recreate` strategy, `subPath: pgdata`, `pg_isready` probes), `k8s/05-postgres-service.yaml` (`ClusterIP` on port `5432`), `k8s/06-backend-deployment.yaml` (`parkgrid-backend:1.0.0`, `replicas: 2`, `/api/health` readiness/liveness probes, `parkgrid-config` `ConfigMap` and `parkgrid-secret` `Secret` `envFrom` injection), and `k8s/07-backend-service.yaml` (`ClusterIP` on port `8000`).
+- Containerized the FastAPI backend in `backend/Dockerfile` using a minimal `python:3.12-slim` runtime image, non-root `appuser` execution, and an embedded `/api/health` `HEALTHCHECK`.
+- Implemented backend runtime resilience (PostgreSQL connection pooling with startup retries and `pg_advisory_xact_lock` initialization in `backend/app/db.py`), salted `scrypt` password hashing and HS256 JWT authentication (`backend/app/security.py`), and concurrency-safe slot transactions (`SELECT ... FOR UPDATE` with consistent `parking_slots` → `reservations` lock ordering in `backend/app/services/parking_service.py`).
 
-### Youssef Hamdy (`202304065`) — Database Schema, API Integration & Verification
-- Created the PostgreSQL database schema, foreign-key relations, partial unique index (`idx_reservations_one_active_per_slot`), and 12-slot seed script (`db/init.sql`, mirrored in `backend/app/schema.py`).
-- Built the Frontend HTTP client (`frontend/src/api/client.js`) handling Bearer JWT persistence, normalized error parsing, and calls to `/api/auth/*`, `/api/slots`, and `/api/reservations/my`.
-- Integrated the `ReservationsPanel` component (`frontend/src/components/ReservationsPanel.jsx`) and stateful workspace synchronization in `frontend/src/App.jsx`.
-- Authored the multi-stage `frontend/Dockerfile` and `frontend/nginx.conf` reverse-proxy routing (`/api/` → `http://backend:8000/api/`), and built the `pytest` unit, PostgreSQL integration, and 8-thread concurrency race test suite (`backend/tests/test_parking_api.py`).
+### Youssef Hamdy (`202304065`) — Docker Compose Multi-Network Orchestration, DB Schema & Container Verification
+- Implemented multi-container orchestration in `docker-compose.yml`: dual-bridge network isolation (`parkgrid_frontend_net` vs. internal `parkgrid_backend_net`), named volume persistence (`parkgrid_postgres_data` mounted to `/var/lib/postgresql/data`), and `healthcheck`-gated `condition: service_healthy` startup ordering across `db`, `backend`, and `frontend`.
+- Authored the PostgreSQL relational schema, foreign-key constraints, partial unique index (`idx_reservations_one_active_per_slot`), and idempotent 12-slot seed data in `db/init.sql` (mirrored in `backend/app/schema.py`).
+- Built and executed containerized integration and concurrency verification: `backend/tests/test_parking_api.py` (`pytest` against containerized `postgres:17-alpine`, including the 8-thread concurrency race test), Docker Compose network-isolation and volume-persistence checks, and Kubernetes rollout and persistence verification in namespace `parkgrid`.
 
-### Noureen Alaa (`202200140`) — UI Presentation, Documentation & Report Structure
-- Designed and implemented the user-facing React UI components: login/registration view (`frontend/src/components/AuthCard.jsx`), parking slot status grid and Reserve/Release controls (`frontend/src/components/ParkingGrid.jsx`), and top navigation/KPI summary layout (`frontend/src/App.jsx`).
-- Authored the responsive stylesheet (`frontend/src/styles.css`) providing accessible form labels, keyboard focus indicators, color-coded slot states (`Available`, `Reserved by You`, `Occupied`), and mobile responsiveness.
-- Documented configuration variables in `.env.example` and usage instructions in `README.md`, and organized the Project Report structure, Team Information, Project Overview, and Individual Contributions sections.
+### Noureen Alaa (`202200140`) — Frontend Containerization, Nginx Proxy, K8s Exposure & Cluster Config
+- Built the multi-stage frontend containerization in `frontend/Dockerfile` (`node:22-alpine` builder stage compiling static assets into a minimal `nginx:1.27-alpine` runtime image with a `/healthz` `HEALTHCHECK`).
+- Configured Nginx reverse-proxy routing and health checks in `frontend/nginx.conf`, forwarding `/api/` requests to `http://backend:8000/api/` over container DNS and serving `/healthz` for container and Kubernetes probes.
+- Authored Kubernetes frontend exposure and foundational cluster configuration: `k8s/08-frontend-deployment.yaml` (`parkgrid-frontend:1.0.0`, `replicas: 2`, `/healthz` HTTP probes), `k8s/09-frontend-service.yaml` (`NodePort` `30080`), `k8s/00-namespace.yaml` (`parkgrid`), `k8s/01-configmap.yaml` (`parkgrid-config`), `k8s/templates/02-secret.example.yaml` (`parkgrid-secret` template), `.env.example`, and `.dockerignore` files (`backend/.dockerignore`, `frontend/.dockerignore`).
+- Documented cloud deployment runbooks in `README.md` (Docker Compose and Docker Desktop Kubernetes quick-start commands) and structured `REPORT.md` (report organization, architecture overview, and team/verification formatting).
