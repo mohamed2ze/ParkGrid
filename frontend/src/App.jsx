@@ -169,12 +169,17 @@ export default function App() {
         <div className="container topbar-inner">
           <div className="brand-block">
             <div className="brand-mark" aria-hidden="true">
-              P
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <rect x="2" y="2" width="7" height="7" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="11" y="2" width="7" height="7" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="2" y="11" width="7" height="7" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="11" y="11" width="7" height="7" rx="1.2" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
             </div>
             <div>
               <h1 className="brand-title">ParkGrid</h1>
               <p className="brand-subtitle">
-                Live Slot Availability &amp; Reservation Management
+                Parking Bay Telemetry &amp; Reservations
               </p>
             </div>
           </div>
